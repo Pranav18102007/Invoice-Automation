@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Detail</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="page-header">
+        <h1>Invoice Detail</h1>
+        <a class="back-link" href="{{ url_for('index') }}">&larr; Back to dashboard</a>
+    </header>
+
+    <main>
+        {% if not found %}
+            <section class="detail-card">
+                <p class="empty-state">Invoice not found. It may have been deleted, or the link is out of date.</p>
+                <p><a href="{{ url_for('index') }}">Return to the dashboard</a></p>
+            </section>
+        {% else %}
+            <section class="detail-card">
+                <h2>{{ invoice.vendor }}</h2>
+
+                <div class="detail-grid">
+                    <div class="detail-field">
+                        <div class="detail-label">Invoice Number</div>
+                        <div class="detail-value">{{ invoice.invoice_number }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Invoice Date</div>
+                        <div class="detail-value">{{ invoice.invoice_date }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Due Date</div>
+                        <div class="detail-value">{{ invoice.due_date }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Vendor GST</div>
+                        <div class="detail-value">{{ invoice.vendor_gst }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Customer</div>
+                        <div class="detail-value">{{ invoice.customer }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Category</div>
+                        <div class="detail-value">{{ invoice.category }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Currency</div>
+                        <div class="detail-value">{{ invoice.currency }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Confidence Score</div>
+                        <div class="detail-value">{{ invoice.confidence if invoice.confidence is not none else '—' }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Needs Review</div>
+                        <div class="detail-value">
+                            {% if invoice.needs_review %}
+                                <span class="review-badge">Review</span>
+                            {% else %}
+                                No
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Duplicate Status</div>
+                        <div class="detail-value">{{ invoice.duplicate_status }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-card">
+                <h2>Amounts</h2>
+                <div class="detail-grid">
+                    <div class="detail-field">
+                        <div class="detail-label">Subtotal</div>
+                        <div class="detail-value">{{ invoice.subtotal }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">CGST</div>
+                        <div class="detail-value">{{ invoice.cgst }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">SGST</div>
+                        <div class="detail-value">{{ invoice.sgst }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">IGST</div>
+                        <div class="detail-value">{{ invoice.igst }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Discount</div>
+                        <div class="detail-value">{{ invoice.discount }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Shipping</div>
+                        <div class="detail-value">{{ invoice.shipping }}</div>
+                    </div>
+                    <div class="detail-field">
+                        <div class="detail-label">Grand Total</div>
+                        <div class="detail-value detail-value-strong">{{ invoice.grand_total }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="detail-card">
+                <h2>Summaries</h2>
+                <div class="detail-field">
+                    <div class="detail-label">One Line</div>
+                    <div class="detail-value">{{ invoice.summary_one_line }}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Medium</div>
+                    <div class="detail-value">{{ invoice.summary_medium }}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-label">Detailed</div>
+                    <div class="detail-value">{{ invoice.summary_detailed }}</div>
+                </div>
+            </section>
+
+            <section class="detail-card {{ 'validation-errors-card' if invoice.validation_errors else '' }}">
+                <h2>Validation Errors</h2>
+                {% if invoice.validation_errors %}
+                    <ul class="validation-error-list">
+                        {% for error in invoice.validation_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty-state">No validation errors.</p>
+                {% endif %}
+            </section>
+
+            <section class="detail-card">
+                <h2>Line Items</h2>
+                {% if invoice.line_items %}
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in invoice.line_items %}
+                                <tr>
+                                    <td>{{ item.description if item.description is not none else '—' }}</td>
+                                    <td>{{ item.quantity if item.quantity is not none else '—' }}</td>
+                                    <td>{{ item.unit_price if item.unit_price is not none else '—' }}</td>
+                                    <td>{{ item.line_total if item.line_total is not none else '—' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="empty-state">No line items available for this invoice.</p>
+                {% endif %}
+            </section>
+
+            <section class="detail-card">
+                {% if invoice.pdf_url %}
+                    <a href="{{ invoice.pdf_url }}" target="_blank" rel="noopener noreferrer" class="run-button">View PDF</a>
+                {% else %}
+                    <p class="empty-state">No PDF on file for this invoice.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </main>
+
+</body>
+</html>

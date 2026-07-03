@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="page-header">
+        <h1>Invoice Dashboard</h1>
+        <form action="{{ url_for('run_pipeline_route') }}" method="post">
+            <button type="submit" class="run-button">Run Pipeline</button>
+        </form>
+    </header>
+
+    <main>
+        {# get_flashed_messages() is a Flask/Jinja built-in - no import
+           needed - that returns whatever message(s) flash() queued up
+           on the last request (e.g. "already running", "started"). #}
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for message in messages %}
+                        <p class="flash-message">{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if pipeline_running %}
+            <p class="pipeline-status">Pipeline is running&hellip; refresh in a moment.</p>
+        {% endif %}
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Spend</div>
+                <div class="stat-value">{{ stats.total_spend_formatted }}</div>
+                <div class="stat-subtext">{{ stats.needs_review_count }} invoice(s) need review</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Total GST</div>
+                <div class="stat-value">{{ stats.total_gst_formatted }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Needs Review</div>
+                <div class="stat-value">{{ stats.needs_review_count }}</div>
+                <div class="stat-subtext">{{ stats.needs_review_rate }}% of total</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Duplicates</div>
+                <div class="stat-value">{{ stats.duplicate_count }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Avg Confidence</div>
+                <div class="stat-value">{{ stats.avg_confidence }}</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Total Invoices</div>
+                <div class="stat-value">{{ stats.total_invoices }}</div>
+            </div>
+        </section>
+
+        <section class="category-section">
+            <h2>Spend by Category</h2>
+
+            {% if stats.spend_by_category %}
+                <div class="category-list">
+                    {% for item in stats.spend_by_category %}
+                        <div class="category-row">
+                            <div class="category-name">{{ item.category }}</div>
+                            <div class="category-bar-track">
+                                <div class="category-bar-fill" style="width: {{ item.percent }}%;"></div>
+                            </div>
+                            <div class="category-amount">{{ item.amount_formatted }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">No invoices yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="table-section">
+            <h2>Invoices</h2>
+
+            {% if invoices %}
+                <table class="invoice-table">
+                    <thead>
+                        <tr>
+                            <th>Vendor</th>
+                            <th>Invoice Number</th>
+                            <th>Grand Total</th>
+                            <th>Category</th>
+                            <th>Confidence</th>
+                            <th>Needs Review</th>
+                            <th>PDF</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices %}
+                            <tr class="{{ 'needs-review' if invoice.needs_review else '' }}">
+                                <td>
+                                    <a href="{{ url_for('invoice_detail', record_id=invoice.id) }}">{{ invoice.vendor }}</a>
+                                </td>
+                                <td>{{ invoice.invoice_number }}</td>
+                                <td>{{ invoice.grand_total }}</td>
+                                <td>{{ invoice.category }}</td>
+                                <td>{{ invoice.confidence if invoice.confidence is not none else '—' }}</td>
+                                <td>
+                                    {% if invoice.needs_review %}
+                                        <span class="review-badge">Review</span>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if invoice.pdf_url %}
+                                        <a href="{{ invoice.pdf_url }}" target="_blank" rel="noopener noreferrer">View PDF</a>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty-state">No invoices found yet. Run the pipeline to get started.</p>
+            {% endif %}
+        </section>
+    </main>
+
+</body>
+</html>
